@@ -9,7 +9,7 @@ Une appli de bureau pour **explorer les projets publics de GitHub, classés par 
 - 🔞 Catégorie **18+ / sensible** (porno, piratage, triche, malware, IPTV, deepfake…) masquée par défaut, avec un avertissement **avant** d'ouvrir ou de télécharger
 - 🇫🇷 Description simple en français pour chaque dépôt, et descriptions rédigées par Claude si tu ajoutes une clé API Anthropic
 - ⬇️ Téléchargement d'un dépôt en un clic, ⭐ favoris, recherche, filtres, tri, export CSV, statistiques
-- ❓ Tuto interactif au premier lancement : chaque bulle s'affiche à côté du bouton qu'elle présente (on peut le désactiver)
+- ❓ Tuto interactif au premier lancement : il guide la première analyse, puis chaque bulle glisse jusqu'au bouton qu'elle présente (on peut le désactiver)
 
 ## Installation (Mac)
 

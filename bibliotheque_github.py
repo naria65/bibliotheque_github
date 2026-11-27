@@ -28,7 +28,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 APP_NAME = "Bibliothèque GitHub"
-VERSION = "1.3"
+VERSION = "1.5"
 
 # ----------------------------------------------------------------------------
 # Emplacements
@@ -680,7 +680,8 @@ class App(tk.Tk):
         fen.transient(self)
         fen.grab_set()
         ttk.Label(fen, text="Combien de dépôts récupérer (les plus étoilés d'abord) ?").pack(padx=12, pady=(12, 2), anchor="w")
-        v_nb = tk.IntVar(value=self.cfg.get("objectif", 3000))
+        premiere = self.base.total() == 0
+        v_nb = tk.IntVar(value=1000 if premiere else self.cfg.get("objectif", 3000))
         ttk.Spinbox(fen, from_=100, to=40000, increment=500, textvariable=v_nb, width=10).pack(padx=12, anchor="w")
         ttk.Label(fen, text="Ou une recherche GitHub précise (facultatif), ex. : topic:minecraft stars:>200").pack(
             padx=12, pady=(10, 2), anchor="w")
@@ -699,6 +700,10 @@ class App(tk.Tk):
             self.tache.start()
             self.log("🚀 Récupération lancée…")
         ttk.Button(fen, text="Lancer", command=go).pack(pady=(0, 12))
+        tuto = getattr(self, "_tuto_actif", None)
+        if tuto:  # la bulle du tuto ne doit pas cacher cette fenêtre
+            tuto["cacher"]()
+            fen.bind("<Destroy>", lambda e: e.widget is fen and self.after(200, tuto["reafficher"]))
 
     def lancer_ia(self):
         if not self.cfg.get("anthropic_key"):
@@ -805,14 +810,15 @@ class App(tk.Tk):
     TUTO = [
         ("👋 Bienvenue !",
          "La Bibliothèque GitHub range les projets publics de GitHub par domaine, avec une "
-         "explication simple en français pour chacun.\n\nCe tuto te montre chaque bouton, "
-         "directement à côté de lui (encadré en orange).", []),
-        ("Remplir la bibliothèque",
-         "Au début, la liste est vide : clique ici.\n\n"
-         "• Choisis combien de dépôts récupérer (ex. 3 000) : les plus populaires d'abord.\n"
-         "• Ou une recherche précise, ex. :  topic:minecraft stars:>200\n\n"
-         "L'avancement s'affiche dans le journal en bas. « ⏹ Arrêter » garde ce qui est déjà récupéré.",
-         ["b_collecte"]),
+         "explication simple en français pour chacun.\n\nOn commence par remplir ta bibliothèque, "
+         "puis ce tuto te montre chaque bouton, directement à côté de lui (encadré en orange).", []),
+        ("Première analyse",
+         "Pour commencer, clique sur ce bouton puis sur « Lancer ».\n\n"
+         "• Le nombre proposé (1 000) suffit pour démarrer : les dépôts les plus populaires arrivent en premier.\n"
+         "• Plus tard, tu pourras en récupérer beaucoup plus, ou faire une recherche précise "
+         "(ex. topic:minecraft stars:>200).\n\n"
+         "Le tuto continue dès que les premiers dépôts sont arrivés ; la récupération se poursuit en arrière-plan.",
+         ["b_collecte"], "analyse"),
         ("Rechercher",
          "Tape un mot (ex. musique, minecraft, montage) : ça cherche dans les noms, "
          "les descriptions et les mots-clés, au fur et à mesure.", ["e_recherche"]),
@@ -829,13 +835,15 @@ class App(tk.Tk):
         ("La liste",
          "Tous les dépôts. Clique sur un titre de colonne pour trier (étoiles = popularité, langage, date…).\n"
          "Double-clic sur une ligne : ouvre le projet sur GitHub. Les lignes vertes sont téléchargées.",
-         ["arbre"]),
+         ["arbre"], "selection"),
         ("Comprendre un dépôt",
          "Clique sur une ligne : ici s'affiche « EN FRANÇAIS, SIMPLEMENT » (à quoi sert le projet), "
-         "puis la description d'origine, le domaine, les étoiles, le langage…", ["detail"]),
+         "puis la description d'origine, le domaine, les étoiles, le langage…\n\n"
+         "(Le tuto a sélectionné le premier dépôt de la liste pour te montrer.)", ["detail"], "selection"),
         ("Ouvrir, télécharger, garder",
          "• 🌐 ouvre la page du projet\n• ⬇️ copie le projet dans GitHub-IA/depots\n"
-         "• ⭐ ajoute/retire des favoris\n• 📂 ouvre le dossier du projet téléchargé", ["f_boutons"]),
+         "• ⭐ ajoute/retire des favoris\n• 📂 ouvre le dossier du projet téléchargé\n\n"
+         "Ils agissent sur le dépôt sélectionné dans la liste.", ["f_boutons"], "selection"),
         ("Descriptions par IA",
          "Avec une clé API Anthropic (dans ⚙️ Réglages), ce bouton fait rédiger par Claude de vraies "
          "explications claires en français (quelques centimes pour des centaines de dépôts).", ["b_ia"]),
@@ -850,31 +858,43 @@ class App(tk.Tk):
          "Tu peux revoir ce tuto à tout moment avec ce bouton.\n\nBonne exploration 🚀", ["b_tuto"]),
     ]
 
-    def _surligner(self, cibles):
-        """Cadre orange (4 fines fenêtres) autour des éléments ; renvoie leur rectangle écran."""
-        for w in getattr(self, "_cadres_tuto", []):
-            w.destroy()
-        self._cadres_tuto = []
+    def _surligner(self, cibles, detruire=False):
+        """Cadre orange (4 fines fenêtres, créées une seule fois puis déplacées) autour
+        des éléments ; renvoie leur rectangle écran, ou None."""
+        cadres = getattr(self, "_cadres_tuto", [])
+        if detruire:
+            for w in cadres:
+                w.destroy()
+            self._cadres_tuto = []
+            return None
         widgets = [getattr(self, c, None) for c in cibles]
         widgets = [w for w in widgets if w is not None and w.winfo_ismapped()]
         if not widgets:
+            for w in cadres:
+                w.withdraw()
             return None
+        if not cadres:
+            for _ in range(4):
+                b = tk.Toplevel(self)
+                b.withdraw()
+                b.overrideredirect(True)
+                b.configure(bg="#ff8c00")
+                try:
+                    b.attributes("-topmost", True)
+                except tk.TclError:
+                    pass
+                cadres.append(b)
+            self._cadres_tuto = cadres
         x1 = min(w.winfo_rootx() for w in widgets) - 4
         y1 = min(w.winfo_rooty() for w in widgets) - 4
         x2 = max(w.winfo_rootx() + w.winfo_width() for w in widgets) + 4
         y2 = max(w.winfo_rooty() + w.winfo_height() for w in widgets) + 4
         e = 3
-        for (x, y, l, h) in [(x1, y1, x2 - x1, e), (x1, y2 - e, x2 - x1, e),
-                             (x1, y1, e, y2 - y1), (x2 - e, y1, e, y2 - y1)]:
-            b = tk.Toplevel(self)
-            b.overrideredirect(True)
-            b.configure(bg="#ff8c00")
+        for b, (x, y, l, h) in zip(cadres, [(x1, y1, x2 - x1, e), (x1, y2 - e, x2 - x1, e),
+                                             (x1, y1, e, y2 - y1), (x2 - e, y1, e, y2 - y1)]):
             b.geometry(f"{max(1, l)}x{max(1, h)}+{x}+{y}")
-            try:
-                b.attributes("-topmost", True)
-            except tk.TclError:
-                pass
-            self._cadres_tuto.append(b)
+            if b.state() == "withdrawn":
+                b.deiconify()
         return (x1, y1, x2, y2)
 
     def tuto(self):
@@ -895,6 +915,8 @@ class App(tk.Tk):
         titre.pack(anchor="w")
         texte = ttk.Label(cadre, font=(POLICE, 12), wraplength=400, justify="left")
         texte.pack(anchor="w", pady=(8, 10), fill="x")
+        attente = ttk.Label(cadre, font=(POLICE, 12, "bold"), foreground="#d46b00",
+                            wraplength=400, justify="left")
         points = ttk.Label(cadre, font=(POLICE, 10))
         points.pack()
         v_masquer = tk.BooleanVar(value=bool(self.cfg.get("tuto_masque")))
@@ -910,14 +932,54 @@ class App(tk.Tk):
         def fermer():
             self.cfg["tuto_masque"] = bool(v_masquer.get())
             save_config(self.cfg)
-            self._surligner([])
+            if etat.get("anim"):
+                self.after_cancel(etat["anim"])
+            if etat.get("sonde"):
+                self.after_cancel(etat["sonde"])
+            self._tuto_actif = None
+            self._surligner([], detruire=True)
             try:
                 self.unbind("<Configure>", etat.get("lien"))
             except Exception:
                 pass
             fen.destroy()
 
-        def placer():
+        def deplacer(x, y, anime):
+            """Fait glisser la bulle jusqu'à (x, y) en ~160 ms, sans la cacher."""
+            if etat.get("anim"):
+                self.after_cancel(etat["anim"])
+                etat["anim"] = None
+            if fen.state() == "withdrawn":  # première apparition : directement à sa place
+                fen.geometry(f"+{x}+{y}")
+                fen.deiconify()
+                fen.lift()
+                fen.focus_force()
+                return
+            def pos():  # position demandée (comme dans fen.geometry), pas celle du contenu
+                m = re.search(r"([+-]-?\d+)([+-]-?\d+)$", fen.geometry())
+                return tuple(int(v.lstrip("+")) for v in m.groups())
+            x0, y0 = pos()
+            if not anime or (abs(x - x0) < 3 and abs(y - y0) < 3):
+                fen.geometry(f"+{x}+{y}")
+                return
+            n = 10
+
+            def pas(k=1):
+                t = k / n
+                t = 1 - (1 - t) ** 3  # ralentit à l'arrivée
+                fen.geometry(f"+{round(x0 + (x - x0) * t)}+{round(y0 + (y - y0) * t)}")
+                if k < n:
+                    etat["anim"] = self.after(16, lambda: pas(k + 1))
+                else:
+                    etat["anim"] = None
+                    if pos() != (x, y) and not MAC:
+                        # certains gestionnaires de fenêtres (Linux) ignorent le déplacement
+                        fen.withdraw()
+                        fen.geometry(f"+{x}+{y}")
+                        fen.deiconify()
+            pas()
+
+        def placer(anime=True):
             i = etat["i"]
             self.update_idletasks()
             rect = self._surligner(self.TUTO[i][2])
@@ -955,26 +1017,68 @@ class App(tk.Tk):
                 fleche_bas.config(text="▼", padding=(decal, 0, 0, 0))
             x = max(0, min(x, sw - fw))
             y = max(25, min(y, sh - fh - 10))
-            if (fen.winfo_rootx(), fen.winfo_rooty()) != (x, y):
-                # certains gestionnaires de fenêtres ignorent un simple déplacement : on la remontre
-                fen.withdraw()
-                fen.geometry(f"+{x}+{y}")
-                fen.deiconify()
-            fen.lift()
-            fen.focus_force()
+            deplacer(x, y, anime)
+
+        def option(i):
+            return self.TUTO[i][3] if len(self.TUTO[i]) > 3 else None
+
+        def selectionner_un_depot():
+            if not self.arbre.selection():
+                enfants = self.arbre.get_children()
+                if enfants:
+                    self.arbre.selection_set(enfants[0])
+                    self.arbre.see(enfants[0])
+                    self.afficher_detail()
+
+        def sonder():
+            """Étape « Première analyse » : attend que des dépôts soient arrivés."""
+            etat["sonde"] = None
+            if not fen.winfo_exists() or option(etat["i"]) != "analyse":
+                return
+            total = self.base.total()
+            avant = attente.cget("text")
+            if total > 0:
+                if total != etat.get("dernier_total"):
+                    etat["dernier_total"] = total
+                    self.rafraichir()
+                encours = self.tache is not None
+                attente.config(text=f"✅ {total} dépôts récupérés" +
+                               (" (ça continue en arrière-plan)" if encours else "") +
+                               " : clique sur « Suivant ▶ ».")
+                b_suiv.config(state="normal")
+            else:
+                attente.config(text="⏳ Récupération en cours… les premiers dépôts arrivent." if self.tache
+                               else "👉 Clique sur « Agrandir la bibliothèque » (encadré) pour continuer.")
+                b_suiv.config(state="disabled")
+            if attente.cget("text") != avant and fen.state() != "withdrawn":
+                placer(False)  # la bulle a changé de taille
+            etat["sonde"] = self.after(700, sonder)
 
         def montrer():
             i = etat["i"]
-            t, corps, _cibles = self.TUTO[i]
+            t, corps = self.TUTO[i][0], self.TUTO[i][1]
             titre.config(text=t)
             texte.config(text=corps)
             points.config(text=f"{i + 1} / {len(self.TUTO)}   " +
                           " ".join("●" if k == i else "○" for k in range(len(self.TUTO))))
             b_prec.config(state="normal" if i > 0 else "disabled")
-            b_suiv.config(text="Terminer ✔" if i == len(self.TUTO) - 1 else "Suivant ▶")
+            b_suiv.config(text="Terminer ✔" if i == len(self.TUTO) - 1 else "Suivant ▶", state="normal")
+            if etat.get("sonde"):
+                self.after_cancel(etat["sonde"])
+                etat["sonde"] = None
+            if option(i) == "analyse":
+                attente.pack(before=points, anchor="w", pady=(0, 8))
+                attente.config(text="")
+                sonder()
+            else:
+                attente.pack_forget()
+            if option(i) == "selection":
+                selectionner_un_depot()
             placer()
 
         def suivant():
+            if str(b_suiv.cget("state")) == "disabled":
+                return
             if etat["i"] == len(self.TUTO) - 1:
                 fermer()
             else:
@@ -989,7 +1093,7 @@ class App(tk.Tk):
             if ev.widget is self and fen.winfo_exists():
                 if etat.get("attente"):
                     self.after_cancel(etat["attente"])
-                etat["attente"] = self.after(150, placer)
+                etat["attente"] = self.after(150, lambda: placer(False))
 
         b_suiv.config(command=suivant)
         b_prec.config(command=precedent)
@@ -998,8 +1102,18 @@ class App(tk.Tk):
         fen.bind("<Left>", lambda _e: precedent())
         fen.bind("<Escape>", lambda _e: fermer())
         etat["lien"] = self.bind("<Configure>", fenetre_bougee, add="+")
+
+        def cacher():
+            fen.withdraw()
+            for c in getattr(self, "_cadres_tuto", []):
+                c.withdraw()
+
+        def reafficher():
+            if fen.winfo_exists():
+                placer(False)
+
+        self._tuto_actif = {"cacher": cacher, "reafficher": reafficher}
         montrer()
-        fen.focus_set()
 
     def reglages(self):
         fen = tk.Toplevel(self)
