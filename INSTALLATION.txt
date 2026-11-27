@@ -1,0 +1,43 @@
+BIBLIOTHÈQUE GITHUB — mode d'emploi (Mac)
+=========================================
+
+INSTALLATION (une seule fois)
+1. Installe Python depuis https://www.python.org/downloads/macos/ (gros bouton jaune).
+   Le Python déjà présent sur Mac ne suffit pas toujours : prends celui-là.
+2. Décompresse ce ZIP (double-clic dessus).
+3. Ouvre le dossier et fais CLIC DROIT > Ouvrir sur CREER_APP_MAC.command
+   (clic droit obligatoire la 1re fois, sinon macOS refuse le fichier « d'un développeur non identifié »).
+   -> Le Terminal s'ouvre, fabrique l'appli (quelques secondes, pas besoin de Xcode) et la met dans Applications.
+4. Lance « Bibliothèque GitHub » depuis Applications ou le Launchpad.
+   Si macOS bloque au 1er lancement : clic droit sur l'appli > Ouvrir > Ouvrir.
+   (ou Réglages Système > Confidentialité et sécurité > « Ouvrir quand même »)
+
+   Si le .command ne s'ouvre pas du tout : ouvre le Terminal et tape
+       chmod +x ~/Downloads/BibliothequeGitHub/CREER_APP_MAC.command
+   (adapte le chemin), puis recommence l'étape 3.
+
+UTILISATION
+- « Agrandir la bibliothèque » : récupère les dépôts les plus étoilés (tu choisis combien :
+  3 000, 10 000, 20 000…). Ça va au-delà de la limite des 1 000 en découpant par tranches d'étoiles.
+  Tu peux aussi faire une recherche précise, ex. : topic:minecraft stars:>200
+- Chaque dépôt est classé par domaine (IA, jeux, audio/musique, web, sécurité, électronique…).
+- 🔞 18+ / sensible : porno, piratage, triche, malware, IPTV, deepfake… en rouge, masqué par défaut
+  (décoche « Masquer le 18+ / sensible » pour les voir). L'appli te prévient AVANT d'ouvrir ou de télécharger.
+- Description en français : une description simple automatique pour chaque dépôt.
+  Pour de vraies descriptions rédigées par Claude, mets une clé API Anthropic dans ⚙️ Réglages
+  puis clique « Descriptions FR par IA » (quelques centimes pour des centaines de dépôts).
+- Double-clic = ouvrir sur GitHub. « Télécharger » = ZIP décompressé dans ~/GitHub-IA/depots/
+- ⭐ Favori, filtre « Téléchargés seulement », export CSV (ouvrable dans Numbers ou Excel).
+
+OÙ SONT LES FICHIERS
+- Dossier par défaut : GitHub-IA dans ton dossier perso (Finder > Aller > Départ).
+  Tu peux le changer dans ⚙️ Réglages (ex. un disque externe).
+- ~/GitHub-IA/bibliotheque.db : toute ta bibliothèque (ne pas supprimer)
+
+ACCÉLÉRER
+Sans jeton, GitHub limite à ~10 recherches/minute (~1 000 dépôts/min).
+Avec un jeton GitHub gratuit (github.com > Settings > Developer settings > Personal access tokens,
+aucun droit à cocher), c'est 3x plus rapide. Colle-le dans ⚙️ Réglages.
+
+SANS FABRIQUER L'APPLI
+Dans le Terminal :  python3 ~/Downloads/BibliothequeGitHub/bibliotheque_github.py

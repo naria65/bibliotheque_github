@@ -1,0 +1,169 @@
+BIBLIOTHÈQUE GITHUB — LISEZ-MOI
+Version 1.3 — Mac
+===============================================================================
+
+SOMMAIRE
+  1. Ce qu'il y a dans ce dossier
+  2. Régler les problèmes courants
+  3. Réinstaller ou mettre à jour l'appli
+  4. Faire améliorer l'appli (avec Claude)
+  5. Comment l'appli est construite (pour Claude ou un développeur)
+
+
+-------------------------------------------------------------------------------
+1. CE QU'IL Y A DANS CE DOSSIER  (~/GitHub-IA)
+-------------------------------------------------------------------------------
+  bibliotheque.db      TOUTE ta bibliothèque (dépôts, favoris, descriptions).
+                       Ne pas supprimer. Pour la sauvegarder : copie ce fichier.
+  depots/              Les dépôts que tu as téléchargés avec « ⬇️ Télécharger ».
+  erreurs.log          Les messages d'erreur de l'appli (vide = tout va bien).
+  installation/        Les fichiers pour (re)fabriquer l'appli :
+      bibliotheque_github.py   le programme
+      CREER_APP_MAC.command    le script qui fabrique l'appli
+      icone.png / icone.icns   le logo
+  LISEZ-MOI.txt        Ce fichier.
+
+  Ailleurs sur le Mac :
+  /Applications/Bibliothèque GitHub.app   l'appli
+  ~/.bibliotheque_github.json             tes réglages (jetons, dossier, tuto…)
+                                          (fichier caché : Cmd+Maj+. dans le Finder)
+
+
+-------------------------------------------------------------------------------
+2. RÉGLER LES PROBLÈMES COURANTS
+-------------------------------------------------------------------------------
+
+▶ La fenêtre s'ouvre mais reste VIDE (toute grise/noire)
+  Cause : l'appli utilise le Python d'Apple, trop vieux pour l'affichage.
+  Solution : installer Python depuis https://www.python.org/downloads/macos/
+  puis refaire l'appli (voir partie 3).
+
+▶ « Impossible d'ouvrir … développeur non identifié » / l'appli est bloquée
+  Dans le Terminal, colle :
+      xattr -cr "/Applications/Bibliothèque GitHub.app"
+  Ou : Réglages Système > Confidentialité et sécurité > « Ouvrir quand même ».
+
+▶ L'appli ne s'ouvre pas du tout (rien ne se passe)
+  1. Regarde erreurs.log dans ce dossier : le message d'erreur y est.
+  2. Lance-la depuis le Terminal pour voir l'erreur en direct :
+      python3 ~/GitHub-IA/installation/bibliotheque_github.py
+  3. Envoie le message à Claude (voir partie 4).
+
+▶ « CERTIFICATE_VERIFY_FAILED » / l'appli n'arrive pas à joindre GitHub
+  Dans le Terminal :
+      python3 -m pip install --user --upgrade certifi
+  Ou : ouvre Applications > Python 3.x > « Install Certificates.command ».
+  Vérifie aussi ta connexion Internet.
+
+▶ « ⏳ Limite GitHub atteinte, pause de … s »
+  Normal : GitHub limite le nombre de recherches. L'appli attend toute seule.
+  Pour aller 3× plus vite : crée un jeton gratuit sur github.com > Settings >
+  Developer settings > Personal access tokens (aucune case à cocher), puis
+  colle-le dans ⚙️ Réglages.
+
+▶ « Erreur API Anthropic 401 » (descriptions IA)
+  La clé API est fausse ou expirée : recopie-la dans ⚙️ Réglages
+  (console.anthropic.com > API Keys).
+  « 400 / crédit insuffisant » : ajoute du crédit sur console.anthropic.com.
+
+▶ Le téléchargement d'un dépôt échoue
+  Certains dépôts sont énormes, ou leur branche principale a changé de nom.
+  Réessaie plus tard, ou ouvre-le sur GitHub (bouton 🌐) et télécharge le ZIP
+  depuis le bouton vert « Code ».
+
+▶ Un dépôt est mal classé (mauvais domaine, ou 🔞 à tort)
+  Le classement est automatique, par mots-clés. Ce n'est pas grave, mais tu
+  peux demander à Claude d'ajuster les mots-clés (partie 4).
+
+▶ Le logo n'apparaît pas / c'est l'ancienne icône
+  Refais l'appli (partie 3), puis attends un peu ou redémarre le Mac :
+  macOS garde les anciennes icônes en mémoire.
+
+▶ Le tuto ne s'affiche plus
+  Bouton « ❓ Tuto » en haut à droite. Décoche « Ne plus afficher au
+  démarrage » pour qu'il revienne à chaque lancement.
+
+▶ La bibliothèque semble vide alors qu'elle était remplie
+  Vérifie dans ⚙️ Réglages que le « Dossier de la bibliothèque » est bien
+  ~/GitHub-IA (là où est bibliotheque.db).
+
+▶ Tout repartir de zéro (sans perdre l'appli)
+  Renomme bibliotheque.db (ex. bibliotheque_ancienne.db) : l'appli en
+  recréera une vide au prochain lancement.
+
+
+-------------------------------------------------------------------------------
+3. RÉINSTALLER OU METTRE À JOUR L'APPLI
+-------------------------------------------------------------------------------
+  1. Quitte l'appli (Cmd + Q).
+  2. Si tu as une nouvelle version, remplace les fichiers du dossier
+     installation/ par les nouveaux.
+  3. Dans le Terminal, colle :
+      bash ~/GitHub-IA/installation/CREER_APP_MAC.command
+  4. Vérifie le numéro de version dans le titre de la fenêtre.
+
+  Ta bibliothèque (bibliotheque.db) et tes réglages sont conservés.
+
+
+-------------------------------------------------------------------------------
+4. FAIRE AMÉLIORER L'APPLI (AVEC CLAUDE)
+-------------------------------------------------------------------------------
+  Le plus simple : ouvre une conversation avec Claude (ou Claude Code) et
+  donne-lui le fichier du programme :
+      ~/GitHub-IA/installation/bibliotheque_github.py
+
+  Puis dis ce que tu veux, en étant précis. Modèle de message :
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ Voici le programme de ma Bibliothèque GitHub (Python + Tkinter,      │
+  │ version X.X, sur Mac). Je voudrais : [ce que tu veux].               │
+  │ Garde tout le reste qui fonctionne, augmente le numéro de version,   │
+  │ et redonne-moi le fichier complet. Je referai l'appli avec           │
+  │ CREER_APP_MAC.command.                                               │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  Pour un BUG, ajoute :
+    - ce que tu as fait juste avant,
+    - ce qui s'est passé (une capture d'écran aide beaucoup),
+    - le contenu de erreurs.log, ou le message du Terminal.
+
+  Idées d'améliorations possibles :
+    - mode sombre / changer les couleurs
+    - ajouter ou renommer des domaines, ajuster le classement 🔞
+    - pouvoir corriger soi-même le domaine d'un dépôt
+    - des notes perso sur chaque dépôt
+    - traduire automatiquement le fichier README d'un dépôt
+    - mettre à jour automatiquement la bibliothèque chaque semaine
+    - importer une liste de dépôts (CSV) que tu as déjà
+    - une version Windows (.exe) pour l'autre ordinateur
+
+  Après une modification : remplace bibliotheque_github.py dans
+  installation/, puis refais l'appli (partie 3).
+  Conseil : garde une copie de l'ancien fichier avant de le remplacer
+  (ex. bibliotheque_github_v1.2.py), pour revenir en arrière si besoin.
+
+
+-------------------------------------------------------------------------------
+5. COMMENT L'APPLI EST CONSTRUITE  (à donner à Claude ou à un développeur)
+-------------------------------------------------------------------------------
+  - Un seul fichier Python : bibliotheque_github.py (bibliothèque standard
+    uniquement + certifi facultatif). Interface en Tkinter/ttk.
+  - Données : SQLite, table « depots » dans bibliotheque.db
+    (full_name, url, description, desc_fr, desc_fr_ia, langage, etoiles, forks,
+    topics, domaine, autres, sensible, licence, maj, branche, telecharge, favori).
+  - Collecte : API GitHub Search, découpée en tranches d'étoiles (liste
+    TRANCHES) pour dépasser la limite de 1 000 résultats par recherche ;
+    gestion automatique des limites de débit. Classe : Collecteur.
+  - Classement : liste DOMAINES (nom, explication, mots-clés), mots
+    déclencheurs MOTS_SENSIBLES et MOTS_AMBIGUS, fonction classer().
+  - Descriptions FR : description_auto() sans IA ; classe TraducteurIA avec
+    l'API Anthropic (modèle claude-haiku-5-5) si une clé est réglée.
+  - Téléchargement : ZIP via codeload.github.com, décompressé dans depots/.
+  - Réglages : ~/.bibliotheque_github.json (dossier, github_token,
+    anthropic_key, objectif, tuto_masque).
+  - Tuto : liste TUTO (titre, texte, éléments à encadrer), méthodes App.tuto()
+    et App._surligner() : la bulle se place à côté de l'élément présenté.  Logo : App._mettre_icone().
+  - L'appli Mac (/Applications/Bibliothèque GitHub.app) est un petit paquet
+    fait par CREER_APP_MAC.command : un script « lancer » qui exécute le
+    Python de python.org (Tk 8.6 minimum) sur le programme copié dans
+    Contents/Resources. Pas besoin de Xcode ni de PyInstaller.
